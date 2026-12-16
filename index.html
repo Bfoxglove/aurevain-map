@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aurevane Overworld Map</title></head><body>
-<!-- Aurevane Map Viewer v0.00.09 (16 Dec 2026)
+<!-- Aurevane Map Viewer v0.00.11 (16 Dec 2026)
      Paste this whole file into the HTML panel of perchance.org/aurevane-overworld-map.
      The map images and the overlay data live in one flat folder on GitHub Pages: set MAP_BASE below to its address. -->
 <style>
@@ -253,6 +253,8 @@
         var size = Math.max(10, Math.min(26, l.size * s * (isCont ? 2.2 : 1.3)));
         if (!isCont && s < 0.12) return;
         if (isSea && l.size < 12 && s < 0.4) return;
+        if (!isCont && !isSea && l.size < 10 && s < 0.3) return;
+        if (!isCont && !isSea && l.size < 7 && s < 0.6) return;
         text(plain(l.text), screenX(l.x, off), screenY(l.y), Math.round(size), isSea ? "#2f5874" : "#2d2216", isSea, !isSea);
       });
       if (s >= 0.35 && borders !== "off") TERR.forEach(function (t) {
