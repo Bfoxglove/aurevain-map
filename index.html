@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aurevane Overworld Map</title></head><body>
+<!-- Aurevane Map Viewer v0.00.02 (15 Dec 2026)
+     Paste this whole file into the HTML panel of perchance.org/aurevane-overworld-map.
+     The map tiles and the overlay data live on GitHub Pages: set MAP_BASE below to your Pages address. -->
+<style>
+  .tw-return-realm { position: fixed; bottom: 10px; right: 10px; z-index: 900; padding: 5px 10px; font: 13px Georgia, serif; color: #e5b869; background: rgba(18,24,22,0.92); border: 1px solid #8a6f3a; border-radius: 5px; cursor: pointer; opacity: 0.8; text-decoration: none; }
+  .tw-return-realm:hover, .tw-return-realm:focus { opacity: 1; border-color: #c58bf2; color: #fff; }
+</style>
+<a class="tw-return-realm" id="tw-return-realm" href="https://perchance.org/the-twilight-realm" title="Go back to the Twilight Realm">&#8617; Realm</a>
+<script>
+(function () {
+  var a = document.getElementById("tw-return-realm");
+  if (!a) return;
+  a.addEventListener("click", function (e) {
+    e.preventDefault();
+    var op = null;
+    try { op = (window.top && window.top.opener) || window.opener; } catch (err) { op = window.opener; }
+    try { if (op && !op.closed) { op.focus(); return; } } catch (err) {}
+    window.open(a.href, "TwilightRealmMain");
+  });
+})();
+</script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0b0e0d; }
+  .aurevane-map-page { height: 100vh; width: 100%; margin: 0; padding: 12px; background-color: #0b0e0d; color: #e6ebe8; font-family: Georgia, serif; display: flex; flex-direction: column; gap: 10px; }
+  .map-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background-color: #121816; border: 1px solid #2b3d36; border-radius: 6px; padding: 8px 12px; }
+  .map-title-group h1 { margin: 0; font-size: 20px; color: #e5b869; }
+  .map-title-group p { margin: 2px 0 0 0; font-size: 12.5px; font-style: italic; color: #9aa8a0; }
+  .map-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .map-btn { background-color: #19221f; border: 1px solid #2b3d36; border-radius: 5px; color: #e6ebe8; padding: 6px 10px; font-family: Georgia, serif; font-size: 13px; cursor: pointer; }
+  .map-btn:hover { background-color: #24312d; border-color: #c58bf2; }
+  .map-btn.primary { color: #e5b869; border-color: #6fa388; }
+  .map-btn.active-toggle { background-color: #24312d; border-color: #c58bf2; color: #c58bf2; }
+  .zoom-readout { font-size: 13px; color: #9aa8a0; min-width: 54px; text-align: center; }
+  .map-layout { display: flex; flex: 1; gap: 12px; min-height: 0; }
+  .map-viewport { flex: 1; position: relative; overflow: hidden; background-color: #18304a; border: 1px solid #2b3d36; border-radius: 6px; cursor: grab; user-select: none; touch-action: none; min-height: 420px; }
+  .map-viewport.dragging { cursor: grabbing; }
+  .map-viewport.measuring { cursor: crosshair; }
+  .map-viewport canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .map-hud-bar { position: absolute; left: 10px; bottom: 10px; z-index: 10; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
+  .hud-pill { background-color: rgba(13, 18, 16, 0.9); border: 1px solid #2b3d36; border-radius: 5px; padding: 5px 9px; font-size: 12px; color: #d8e2dc; }
+  .hud-pill strong { color: #e5b869; }
+  .map-status { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); max-width: 460px; background: rgba(13,18,16,0.95); border: 1px solid #8a6f3a; border-radius: 6px; padding: 14px 16px; font-size: 14px; line-height: 1.5; color: #d8e2dc; z-index: 20; display: none; }
+  .map-sidebar { width: 320px; flex-shrink: 0; background-color: #121816; border: 1px solid #2b3d36; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .map-sidebar h2 { margin: 0; font-size: 17px; color: #e5b869; }
+  .map-region-tag { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: #c58bf2; }
+  .map-detail-box { background-color: #17201d; border: 1px solid #2b3d36; border-left: 3px solid #6fa388; border-radius: 5px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; color: #d8e2dc; }
+  .map-detail-box table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .map-detail-box td { padding: 1px 0; vertical-align: top; }
+  .map-detail-box td.k { color: #9aa8a0; width: 42%; }
+  .share-bar { height: 6px; background: #6fa388; border-radius: 3px; margin: 1px 0 4px; }
+  .place-row { font-size: 12.5px; margin: 2px 0; }
+  .place-row i { color: #9aa8a0; }
+  .measure-card { background-color: #151d1a; border: 1px solid #2b3d36; border-left: 3px solid #e5b869; border-radius: 5px; padding: 10px 12px; font-size: 13px; line-height: 1.45; color: #d8e2dc; }
+  .measure-card-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: #e5b869; margin-bottom: 4px; }
+  .search-wrap { position: relative; }
+  .search-wrap input { width: 100%; background: #0d1210; border: 1px solid #2b3d36; border-radius: 5px; color: #e6ebe8; padding: 7px 9px; font-family: Georgia, serif; font-size: 13.5px; }
+  .search-wrap input:focus { outline: none; border-color: #c58bf2; }
+  .search-results { margin-top: 4px; max-height: 260px; overflow-y: auto; }
+  .search-hit { padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 13px; border: 1px solid transparent; }
+  .search-hit:hover { background: #1c2723; border-color: #2b3d36; }
+  .search-hit small { color: #9aa8a0; display: block; font-size: 11.5px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; color: #c8d2cc; }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  .legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; border: 1px solid rgba(0,0,0,0.5); }
+  select.map-btn { padding: 5px 6px; }
+  @media (max-width: 900px) { .aurevane-map-page { height: auto; } .map-layout { flex-direction: column; } .map-viewport { min-height: 60vh; } .map-sidebar { width: 100%; } }
+</style>
+
+<div class="aurevane-map-page">
+  <div class="map-toolbar">
+    <div class="map-title-group">
+      <h1>Aurevane Overworld Map</h1>
+      <p>Drag to pan, scroll to zoom. The ring wraps setward and riseward. Click a land for its record.</p>
+    </div>
+    <div class="map-controls">
+      <button type="button" class="map-btn" id="zoom-out-btn" title="Zoom out">&#8722;</button>
+      <span class="zoom-readout" id="zoom-readout">100%</span>
+      <button type="button" class="map-btn" id="zoom-in-btn" title="Zoom in">+</button>
+      <button type="button" class="map-btn primary" id="reset-view-btn">Reset</button>
+      <button type="button" class="map-btn" id="toggle-under-btn" title="Switch between the surface and the Dark Caverns">Surface</button>
+      <select class="map-btn" id="borders-select" title="What the coloured lands show">
+        <option value="faction">Borders: Factions</option>
+        <option value="people">Borders: Peoples</option>
+        <option value="lines">Borders: Lines only</option>
+        <option value="off">Borders: Off</option>
+      </select>
+      <button type="button" class="map-btn active-toggle" id="toggle-labels-btn">Labels: On</button>
+      <button type="button" class="map-btn" id="toggle-grid-btn">Grid: Off</button>
+      <button type="button" class="map-btn" id="toggle-measure-btn">Measure: Off</button>
+    </div>
+  </div>
+
+  <div class="map-layout">
+    <div class="map-viewport" id="map-viewport">
+      <canvas id="map-canvas"></canvas>
+      <div class="map-status" id="map-status"></div>
+      <div class="map-hud-bar">
+        <div class="hud-pill" id="coords-hud"><strong>Position:</strong> move over the map</div>
+        <div class="hud-pill" id="measure-hud" style="display:none;"></div>
+      </div>
+    </div>
+
+    <aside class="map-sidebar">
+      <div class="search-wrap">
+        <input type="search" id="map-search" placeholder="Search lands, IDs, factions, places" autocomplete="off" />
+        <div class="search-results" id="search-results"></div>
+      </div>
+      <div class="map-region-tag" id="pin-sub">The Twilight</div>
+      <h2 id="pin-title">Aurevain</h2>
+      <div class="map-detail-box" id="pin-desc">Click any land on the map, or search above, to see who holds it, who lives there and the names of its towns.</div>
+      <div class="measure-card">
+        <div class="measure-card-title">Surveyor &amp; Ruler</div>
+        <div id="measure-sidebar-text">Turn on <strong>Measure</strong> and click points on the map to plot a route. Distances are in lopes and Marches, with travel time at a caravan's pace.</div>
+      </div>
+      <div class="measure-card">
+        <div class="measure-card-title" id="legend-title">Factions</div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ---- settings ----------------------------------------------------------
+  // Address of the GitHub Pages folder that holds tiles/ and aurevain-map-data.json (end it with a slash).
+  var MAP_BASE = "./";
+  try { var qb = new URLSearchParams(location.search).get("mapbase"); if (qb) MAP_BASE = qb; } catch (e) {}
+
+  var W = 8192, H = 4096, MAXL = 5;
+  var KM_PER_PX = 40030.17 / 8192;
+  var KM_PER_LOPE = 4.828;               // a lope is about 3 miles
+  var LOPES_PER_MARCH = 7.5;             // seven or eight lopes make a March
+  var WAKES_PER_TURN = 11;               // about 44 Wakes is roughly four Turns
+  var MIN_S = 0.05, MAX_S = 8;
+
+  var PEOPLE_COLORS = { Kalathi: "#d9a441", Susari: "#b8432f", Faenari: "#a5589e", Vixari: "#d9782d", Mrialan: "#3f8fb0", Strays: "#9c9c9c", Faunari: "#7aa35b",
+    Brunn: "#8a5a3c", Kennic: "#5b6fa8", Korraki: "#2f6f6a", Waenoya: "#4f8f3a", Pelari: "#2b9a9a", Kuuskiirn: "#c7d3dc", Tsherrik: "#c96a7d", Mycelari: "#8f6fbf", Sylphari: "#9fd3e6", Rrautri: "#6e4b8b", Uplifted: "#b5a36a" };
+
+  // ---- elements ----------------------------------------------------------
+  var vp = document.getElementById("map-viewport"), cv = document.getElementById("map-canvas"), ctx = cv.getContext("2d");
+  var statusEl = document.getElementById("map-status");
+  var zoomReadout = document.getElementById("zoom-readout");
+  var coordsHud = document.getElementById("coords-hud"), measureHud = document.getElementById("measure-hud");
+  var measureText = document.getElementById("measure-sidebar-text");
+  var pinTitle = document.getElementById("pin-title"), pinSub = document.getElementById("pin-sub"), pinDesc = document.getElementById("pin-desc");
+  var bordersSel = document.getElementById("borders-select");
+  var underBtn = document.getElementById("toggle-under-btn"), labelsBtn = document.getElementById("toggle-labels-btn");
+  var gridBtn = document.getElementById("toggle-grid-btn"), measureBtn = document.getElementById("toggle-measure-btn");
+  var searchIn = document.getElementById("map-search"), searchOut = document.getElementById("search-results");
+  var legendEl = document.getElementById("legend"), legendTitle = document.getElementById("legend-title");
+
+  // ---- state -------------------------------------------------------------
+  var cx = W / 2, cy = H / 2, s = 0.2;      // view centre in map pixels, screen pixels per map pixel
+  var dpr = 1, vw = 0, vh = 0;
+  var layer = "surface", borders = "faction", labelsOn = true, gridOn = false, measureOn = false;
+  var route = [], selected = null, hover = null, highlightKey = null;
+  var DATA = null, TERR = [], byId = {};
+  var cache = {}, pending = 0;
+
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function wrapX(x) { return ((x % W) + W) % W; }
+  function fmt(n) { return Math.round(n).toLocaleString(); }
+  function plain(name) { return String(name || "").replace(/^\[|\]$/g, ""); }
+
+  // ---- tiles -------------------------------------------------------------
+  function tile(lay, L, x, y) {
+    var k = lay + "/" + L + "/" + x + "/" + y, t = cache[k];
+    if (t) return t.ok ? t.img : null;
+    var img = new Image(); t = cache[k] = { img: img, ok: false };
+    pending++;
+    img.onload = function () { t.ok = true; pending--; draw(); };
+    img.onerror = function () { pending--; };
+    img.src = MAP_BASE + "tiles/" + lay + "/" + L + "/" + x + "/" + y + ".webp";
+    return null;
+  }
+  function drawTiles(L) {
+    var span = 256 * Math.pow(2, MAXL - L), cols = W / span, rows = Math.ceil(H / span);
+    var x0 = cx - vw / 2 / s, x1 = cx + vw / 2 / s, y0 = Math.max(0, cy - vh / 2 / s), y1 = Math.min(H, cy + vh / 2 / s);
+    var any = true;
+    for (var tx = Math.floor(x0 / span); tx <= Math.floor(x1 / span); tx++) {
+      for (var ty = Math.floor(y0 / span); ty <= Math.min(rows - 1, Math.floor(y1 / span)); ty++) {
+        if (ty < 0) continue;
+        var img = tile(layer, L, ((tx % cols) + cols) % cols, ty);
+        if (!img) { any = false; continue; }
+        var sx = (tx * span - cx) * s + vw / 2, sy = (ty * span - cy) * s + vh / 2, sz = span * s;
+        ctx.drawImage(img, Math.floor(sx), Math.floor(sy), Math.ceil(sz + 1), Math.ceil(sz + 1));
+      }
+    }
+    return any;
+  }
+
+  // ---- overlays ----------------------------------------------------------
+  function buildPaths() {
+    TERR.forEach(function (t) {
+      var p = new Path2D();
+      t.polys.forEach(function (a) { p.moveTo(a[0], a[1]); for (var i = 2; i < a.length; i += 2) p.lineTo(a[i], a[i + 1]); p.closePath(); });
+      t.path = p;
+    });
+  }
+  function terrColor(t) {
+    if (t.id === "T-001" || t.id === "T-002") return null;
+    if (borders === "people") return t.people ? (PEOPLE_COLORS[t.people] || "#888") : (t.type === "other" ? "#6b7a5a" : null);
+    if (borders === "faction") return DATA.factionColors[t.fkey] || null;
+    return null;
+  }
+  function legendKey(t) { return borders === "people" ? (t.people || "Untamed wilds") : t.fkey; }
+  function copies() { // which ring copies (offsets) are on screen
+    var out = [], x0 = cx - vw / 2 / s, x1 = cx + vw / 2 / s;
+    for (var k = Math.floor(x0 / W); k <= Math.floor(x1 / W); k++) out.push(k * W);
+    return out;
+  }
+  function withWorld(off, fn) {
+    ctx.save();
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ((off - cx) * s + vw / 2), dpr * (vh / 2 - cy * s));
+    fn(); ctx.restore();
+  }
+  function drawTerritories() {
+    if (borders === "off" || !TERR.length) return;
+    copies().forEach(function (off) {
+      withWorld(off, function () {
+        ctx.lineJoin = "round";
+        TERR.forEach(function (t) {
+          if (t.id === "T-001" || t.id === "T-002") return;
+          var col = terrColor(t), dim = highlightKey && legendKey(t) !== highlightKey;
+          if (col && layer === "surface") { ctx.globalAlpha = dim ? 0.05 : 0.28; ctx.fillStyle = col; ctx.fill(t.path); }
+          ctx.globalAlpha = dim ? 0.15 : (layer === "surface" ? 0.75 : 0.45);
+          ctx.strokeStyle = col || "#2a2016"; ctx.lineWidth = 1.3 / s; ctx.stroke(t.path);
+        });
+        ctx.globalAlpha = 1;
+        [hover, selected].forEach(function (t, i) {
+          if (!t) return;
+          ctx.strokeStyle = i ? "#e5b869" : "rgba(255,255,255,0.8)"; ctx.lineWidth = (i ? 3 : 2) / s; ctx.stroke(t.path);
+          if (i) { ctx.fillStyle = "rgba(229,184,105,0.12)"; ctx.fill(t.path); }
+        });
+      });
+    });
+  }
+  function screenX(x, off) { return (x + off - cx) * s + vw / 2; }
+  function screenY(y) { return (y - cy) * s + vh / 2; }
+  function text(t, x, y, size, color, italic, upper) {
+    ctx.font = (italic ? "italic " : "") + size + "px Georgia, serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var str = upper ? t.toUpperCase() : t;
+    ctx.lineWidth = Math.max(2, size / 4); ctx.strokeStyle = "rgba(245,238,222,0.85)"; ctx.strokeText(str, x, y);
+    ctx.fillStyle = color; ctx.fillText(str, x, y);
+  }
+  function drawLabels() {
+    if (!labelsOn || !DATA) return;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var offs = copies();
+    offs.forEach(function (off) {
+      DATA.labels.forEach(function (l) {
+        var isCont = /^\[Continent|^Redwood|^\[Dry Sea/.test(l.text), isSea = /Sea|River/.test(l.text);
+        var size = Math.max(10, Math.min(26, l.size * s * (isCont ? 2.2 : 1.3)));
+        if (!isCont && s < 0.12) return;
+        if (/River/.test(l.text) && s < 0.4) return;
+        text(plain(l.text), screenX(l.x, off), screenY(l.y), Math.round(size), isSea ? "#2f5874" : "#2d2216", isSea, !isSea);
+      });
+      if (s >= 0.35 && borders !== "off") TERR.forEach(function (t) {
+        if (t.id === "T-001" || t.id === "T-002") return;
+        var x = screenX(t.cx, off), y = screenY(t.cy);
+        if (x < -80 || x > vw + 80 || y < -20 || y > vh + 20) return;
+        text(t.id, x, y, 11, "#3a2a18", false, false);
+      });
+      if (s >= 0.18) DATA.objects.forEach(function (o) {
+        var x = screenX(o.x, off), y = screenY(o.y);
+        if (x < -60 || x > vw + 60 || y < -20 || y > vh + 20) return;
+        var town = o.layer === "settlements";
+        ctx.beginPath(); ctx.arc(x, y, town ? 5 : 3.5, 0, 6.2832);
+        ctx.fillStyle = town ? "#e5b869" : "#c58bf2"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = "#1a1410"; ctx.stroke();
+        if (s >= 0.5 || town) text(plain(o.name), x, y - 12, town ? 13 : 11, town ? "#3a2410" : "#4a2f60", !town, false);
+      });
+    });
+    ctx.restore();
+  }
+  function drawGrid() {
+    if (!gridOn) return;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var stepL = s < 0.15 ? 1000 : s < 0.6 ? 250 : s < 2 ? 100 : 25;      // lopes between lines
+    var stepPx = stepL * KM_PER_LOPE / KM_PER_PX;
+    ctx.strokeStyle = "rgba(20,30,28,0.35)"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    ctx.font = "10px Georgia, serif"; ctx.fillStyle = "rgba(20,25,24,0.8)"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    var x0 = cx - vw / 2 / s, x1 = cx + vw / 2 / s;
+    for (var gx = Math.floor(x0 / stepPx) * stepPx; gx <= x1; gx += stepPx) {
+      var sx = (gx - cx) * s + vw / 2; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, vh); ctx.stroke();
+      ctx.fillText(fmt(wrapX(gx) * KM_PER_PX / KM_PER_LOPE) + " l", sx + 3, 4);
+    }
+    var y0 = cy - vh / 2 / s, y1 = cy + vh / 2 / s;
+    for (var gy = Math.ceil((y0 - H / 2) / stepPx) * stepPx + H / 2; gy <= y1; gy += stepPx) {
+      var sy = (gy - cy) * s + vh / 2; ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(vw, sy); ctx.stroke();
+      var d = (gy - H / 2) * KM_PER_PX / KM_PER_LOPE;
+      ctx.fillText(d === 0 ? "middle line" : fmt(Math.abs(d)) + " l " + (d < 0 ? "sunward" : "nightward"), 4, sy + 2);
+    }
+    ctx.restore();
+  }
+  function drawRoute() {
+    if (!route.length) return;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    copies().forEach(function (off) {
+      ctx.setLineDash([6, 5]); ctx.lineWidth = 2.5; ctx.strokeStyle = "#e5b869"; ctx.beginPath();
+      var px = route[0].x;
+      route.forEach(function (p, i) {
+        var x = p.x;
+        if (i) { var dx = x - px; dx -= Math.round(dx / W) * W; x = px + dx; }   // the short way round the ring
+        px = x;
+        var sx = screenX(x, off), sy = screenY(p.y);
+        if (i) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+      px = route[0].x;
+      route.forEach(function (p, i) {
+        var x = p.x; if (i) { var dx = x - px; dx -= Math.round(dx / W) * W; x = px + dx; } px = x;
+        ctx.beginPath(); ctx.arc(screenX(x, off), screenY(p.y), 5, 0, 6.2832);
+        ctx.fillStyle = i ? "#e5b869" : "#6fa388"; ctx.fill(); ctx.strokeStyle = "#0b0e0d"; ctx.lineWidth = 1.5; ctx.stroke();
+      });
+    });
+    ctx.restore();
+  }
+
+  // ---- draw --------------------------------------------------------------
+  var raf = 0;
+  function draw() { if (!raf) raf = requestAnimationFrame(render); }
+  function render() {
+    raf = 0;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = layer === "surface" ? "#18304a" : "#0c0a10"; ctx.fillRect(0, 0, vw, vh);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    var L = Math.max(0, Math.min(MAXL, Math.ceil(Math.log2(s * dpr) + MAXL)));
+    drawTiles(Math.max(0, L - 3));
+    if (L - 3 !== L) drawTiles(L);
+    drawTerritories(); drawGrid(); drawLabels(); drawRoute();
+    zoomReadout.textContent = Math.round(s * 100) + "%";
+  }
+  function resize() {
+    var r = vp.getBoundingClientRect(); dpr = window.devicePixelRatio || 1; vw = r.width; vh = r.height;
+    cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); draw();
+  }
+  function fit() { s = Math.max(MIN_S, vw / W); cx = W / 2; cy = H / 2; clampY(); draw(); }
+  function clampY() { var half = vh / 2 / s; cy = H <= 2 * half ? H / 2 : Math.max(half, Math.min(H - half, cy)); cx = wrapX(cx); }
+  function zoomAt(ns, px, py) {
+    ns = Math.max(Math.max(MIN_S, vw / W * 0.5), Math.min(MAX_S, ns));
+    var wx = cx + (px - vw / 2) / s, wy = cy + (py - vh / 2) / s;
+    s = ns; cx = wx - (px - vw / 2) / s; cy = wy - (py - vh / 2) / s; clampY(); draw();
+  }
+  function flyTo(x, y, ns) { cx = x; cy = y; if (ns) s = Math.max(s, ns); clampY(); draw(); }
+
+  // ---- picking -----------------------------------------------------------
+  function toWorld(e) { var r = vp.getBoundingClientRect(); return { x: wrapX(cx + (e.clientX - r.left - vw / 2) / s), y: cy + (e.clientY - r.top - vh / 2) / s }; }
+  function pickTerr(w) {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    var hit = null;
+    for (var i = TERR.length - 1; i >= 0; i--) { var t = TERR[i]; if (t.id !== "T-001" && t.id !== "T-002" && ctx.isPointInPath(t.path, w.x, w.y)) { hit = t; break; } }
+    if (!hit) for (i = 0; i < TERR.length; i++) if (ctx.isPointInPath(TERR[i].path, w.x, w.y)) { hit = TERR[i]; break; }
+    ctx.restore(); return hit;
+  }
+  function pickObj(w) {
+    if (!DATA || s < 0.18 || !labelsOn) return null;
+    var best = null, bd = 9 / s;
+    DATA.objects.forEach(function (o) { var dx = wrapX(o.x - w.x + W / 2) - W / 2, d = Math.hypot(dx, o.y - w.y); if (d < bd) { bd = d; best = o; } });
+    return best;
+  }
+  function placeText(w) {
+    var along = w.x * KM_PER_PX / KM_PER_LOPE, across = (w.y - H / 2) * KM_PER_PX / KM_PER_LOPE;
+    return fmt(along) + " lopes riseward, " + fmt(Math.abs(across)) + " lopes " + (across < 0 ? "sunward" : "nightward");
+  }
+
+  // ---- sidebar -----------------------------------------------------------
+  function showTerr(t) {
+    selected = t; draw();
+    var title = plain(t.name);
+    pinSub.textContent = t.id + (t.cont && t.cont !== "none" ? " \u00b7 Continent " + t.cont : "");
+    pinTitle.textContent = title;
+    var acrossM = t.area ? Math.sqrt(t.area) / KM_PER_LOPE / LOPES_PER_MARCH : 0;
+    var h = "<table>";
+    if (t.faction) h += "<tr><td class='k'>Held by</td><td>" + esc(t.faction) + "</td></tr>";
+    if (t.people) h += "<tr><td class='k'>Main people</td><td>" + esc(t.people) + "</td></tr>";
+    h += "<tr><td class='k'>Kind</td><td>" + esc(t.type === "other" ? "wilds" : t.type === "kingdom" ? "queendom" : t.type) + "</td></tr>";
+    if (t.area) h += "<tr><td class='k'>Land</td><td>about " + fmt(t.area / (KM_PER_LOPE * KM_PER_LOPE)) + " square lopes, some " + Math.round(acrossM) + " Marches across</td></tr>";
+    if (t.pop) h += "<tr><td class='k'>Folk</td><td>about " + (t.pop >= 1e6 ? (t.pop / 1e6).toFixed(2) + " million" : fmt(t.pop)) + "</td></tr>";
+    h += "</table>";
+    if (t.shares && t.shares.length) {
+      h += "<div style='margin-top:8px;color:#9aa8a0;font-size:12px'>Who lives here</div>";
+      t.shares.forEach(function (sh) {
+        h += "<div style='font-size:12.5px'>" + esc(sh[0]) + " <span style='color:#9aa8a0'>" + Math.round(sh[1] * 100) + "%</span></div><div class='share-bar' style='width:" + Math.max(2, sh[1] * 100) + "%;background:" + (PEOPLE_COLORS[sh[0]] || "#6fa388") + "'></div>";
+      });
+    }
+    if (t.places && t.places.length) {
+      h += "<div style='margin-top:8px;color:#9aa8a0;font-size:12px'>Towns</div>";
+      t.places.forEach(function (p) { h += "<div class='place-row'><b>" + esc(p[0]) + "</b>" + (p[1] ? " (" + esc(p[1]) + ")" : "") + (p[2] ? " <i>" + esc(p[2]) + "</i>" : "") + "</div>"; });
+    }
+    pinDesc.innerHTML = h;
+  }
+  function showObj(o) {
+    selected = null; draw();
+    pinSub.textContent = o.layer === "settlements" ? "Settlement" : "Landmark";
+    pinTitle.textContent = plain(o.name);
+    pinDesc.innerHTML = (o.desc ? esc(o.desc) + "<br>" : "") + "<span style='color:#9aa8a0'>" + placeText(o) + "</span>";
+  }
+
+  // ---- measuring ---------------------------------------------------------
+  function renderMeasure() {
+    if (!route.length) {
+      measureHud.style.display = "none";
+      measureText.innerHTML = measureOn ? "Click your <strong>starting point</strong> on the map." : "Turn on <strong>Measure</strong> and click points on the map to plot a route. Distances are in lopes and Marches, with travel time at a caravan's pace.";
+      draw(); return;
+    }
+    var px = 0;
+    for (var i = 1; i < route.length; i++) { var dx = route[i].x - route[i - 1].x; dx -= Math.round(dx / W) * W; px += Math.hypot(dx, route[i].y - route[i - 1].y); }
+    var lopes = px * KM_PER_PX / KM_PER_LOPE, marches = lopes / LOPES_PER_MARCH, turns = marches / WAKES_PER_TURN;
+    if (route.length === 1) {
+      measureHud.style.display = "block"; measureHud.innerHTML = "<strong>Start:</strong> click the next point";
+      measureText.innerHTML = "<strong>Start:</strong> " + placeText(route[0]) + "<br>Click more points to plot the route.";
+    } else {
+      measureHud.style.display = "block";
+      measureHud.innerHTML = "<strong>Route:</strong> " + fmt(lopes) + " lopes (" + marches.toFixed(1) + " Marches)";
+      measureText.innerHTML = "<strong>Legs:</strong> " + (route.length - 1) + "<br><strong>Distance:</strong> " + fmt(lopes) + " lopes, " + marches.toFixed(1) + " Marches" +
+        "<br><strong>Caravan pace</strong> (a March a Wake): about " + Math.ceil(marches) + " Wakes" + (turns >= 0.5 ? ", some " + turns.toFixed(1) + " Turns" : "") +
+        "<br><span style='color:#9aa8a0;font-style:italic'>Straight line, the short way round the ring. Click to add a point; turn Measure off to clear.</span>";
+    }
+    draw();
+  }
+
+  // ---- search ------------------------------------------------------------
+  var INDEX = [];
+  function buildIndex() {
+    TERR.forEach(function (t) {
+      if (t.id === "T-001" || t.id === "T-002") return;
+      INDEX.push({ kind: "t", t: t, label: plain(t.name), sub: t.id + " \u00b7 " + (t.faction || "") , hay: [t.id, t.name, t.faction, t.people, t.cont && "continent " + t.cont].join(" ").toLowerCase() });
+      (t.places || []).forEach(function (p) { INDEX.push({ kind: "t", t: t, label: p[0], sub: "Town in " + plain(t.name) + " (" + t.id + ")", hay: (p[0] + " " + (p[1] || "")).toLowerCase() }); });
+    });
+    DATA.labels.forEach(function (l) { INDEX.push({ kind: "p", x: l.x, y: l.y, label: plain(l.text), sub: "Map label", hay: l.text.toLowerCase() }); });
+    DATA.objects.forEach(function (o) { INDEX.push({ kind: "o", o: o, label: plain(o.name), sub: o.layer === "settlements" ? "Settlement" : "Landmark", hay: o.name.toLowerCase() }); });
+  }
+  function doSearch() {
+    var q = searchIn.value.trim().toLowerCase();
+    if (q.length < 2) { searchOut.innerHTML = ""; return; }
+    var words = q.split(/\s+/), hits = INDEX.filter(function (e) { return words.every(function (w) { return e.hay.indexOf(w) >= 0; }); }).slice(0, 40);
+    searchOut.innerHTML = hits.length ? hits.map(function (e, i) { return "<div class='search-hit' data-i='" + i + "'>" + esc(e.label) + "<small>" + esc(e.sub) + "</small></div>"; }).join("") : "<div style='color:#9aa8a0;font-size:12.5px;padding:4px'>Nothing found.</div>";
+    Array.prototype.forEach.call(searchOut.children, function (el) {
+      el.addEventListener("click", function () {
+        var e = hits[+el.getAttribute("data-i")]; if (!e) return;
+        if (e.kind === "t") { flyTo(e.t.cx, e.t.cy, 0.35); showTerr(e.t); }
+        else if (e.kind === "o") { flyTo(e.o.x, e.o.y, 0.6); showObj(e.o); }
+        else flyTo(e.x, e.y, 0.3);
+      });
+    });
+  }
+
+  // ---- legend ------------------------------------------------------------
+  function buildLegend() {
+    highlightKey = null;
+    if (borders !== "faction" && borders !== "people") { legendTitle.textContent = "Legend"; legendEl.innerHTML = "<span style='cursor:default'>Gold dots are settlements, violet dots are landmarks.</span>"; return; }
+    legendTitle.textContent = borders === "faction" ? "Factions (click to pick out)" : "Peoples (click to pick out)";
+    var seen = {};
+    TERR.forEach(function (t) { var k = legendKey(t), c = terrColor(t); if (k && c && k !== "None") seen[k] = c; });
+    legendEl.innerHTML = Object.keys(seen).sort().map(function (k) { return "<span data-k='" + esc(k) + "'><i style='background:" + seen[k] + "'></i>" + esc(k) + "</span>"; }).join("");
+    Array.prototype.forEach.call(legendEl.children, function (el) {
+      el.addEventListener("click", function () {
+        var k = el.getAttribute("data-k"); highlightKey = highlightKey === k ? null : k;
+        Array.prototype.forEach.call(legendEl.children, function (o) { o.style.opacity = !highlightKey || o.getAttribute("data-k") === highlightKey ? 1 : 0.45; });
+        draw();
+      });
+    });
+  }
+
+  // ---- input -------------------------------------------------------------
+  var drag = null, pointers = {}, pinch = null;
+  vp.addEventListener("pointerdown", function (e) {
+    vp.setPointerCapture(e.pointerId); pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pointers);
+    if (ids.length === 2) { var a = pointers[ids[0]], b = pointers[ids[1]]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: s }; drag = null; return; }
+    drag = { x: e.clientX, y: e.clientY, cx: cx, cy: cy, moved: false }; vp.classList.add("dragging");
+  });
+  vp.addEventListener("pointermove", function (e) {
+    if (pointers[e.pointerId]) pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pointers);
+    if (pinch && ids.length === 2) {
+      var a = pointers[ids[0]], b = pointers[ids[1]], r = vp.getBoundingClientRect();
+      zoomAt(pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); return;
+    }
+    if (drag) {
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+      cx = drag.cx - dx / s; cy = drag.cy - dy / s; clampY(); draw();
+    }
+    var w = toWorld(e);
+    coordsHud.innerHTML = "<strong>Position:</strong> " + placeText(w);
+    if (!drag && TERR.length && e.pointerType === "mouse") { var t = pickTerr(w); if (t !== hover) { hover = (t && t.id !== "T-001" && t.id !== "T-002") ? t : null; draw(); } }
+  });
+  function endPointer(e) {
+    delete pointers[e.pointerId];
+    if (Object.keys(pointers).length < 2) pinch = null;
+    if (!drag) return;
+    var d = drag; drag = null; vp.classList.remove("dragging");
+    if (d.moved) return;
+    var w = toWorld(e);
+    if (measureOn) { route.push(w); renderMeasure(); return; }
+    var o = pickObj(w); if (o) { showObj(o); return; }
+    var t = pickTerr(w); if (t) showTerr(t);
+  }
+  vp.addEventListener("pointerup", endPointer);
+  vp.addEventListener("pointercancel", function (e) { delete pointers[e.pointerId]; pinch = null; drag = null; vp.classList.remove("dragging"); });
+  vp.addEventListener("pointerleave", function () { if (hover) { hover = null; draw(); } });
+  vp.addEventListener("wheel", function (e) { e.preventDefault(); var r = vp.getBoundingClientRect(); zoomAt(s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+
+  document.getElementById("zoom-in-btn").addEventListener("click", function () { zoomAt(s * 1.4, vw / 2, vh / 2); });
+  document.getElementById("zoom-out-btn").addEventListener("click", function () { zoomAt(s / 1.4, vw / 2, vh / 2); });
+  document.getElementById("reset-view-btn").addEventListener("click", fit);
+  underBtn.addEventListener("click", function () {
+    layer = layer === "surface" ? "under" : "surface";
+    underBtn.textContent = layer === "surface" ? "Surface" : "Dark Caverns"; underBtn.classList.toggle("active-toggle", layer === "under"); draw();
+  });
+  bordersSel.addEventListener("change", function () { borders = bordersSel.value; buildLegend(); draw(); });
+  labelsBtn.addEventListener("click", function () { labelsOn = !labelsOn; labelsBtn.textContent = "Labels: " + (labelsOn ? "On" : "Off"); labelsBtn.classList.toggle("active-toggle", labelsOn); draw(); });
+  gridBtn.addEventListener("click", function () { gridOn = !gridOn; gridBtn.textContent = "Grid: " + (gridOn ? "On" : "Off"); gridBtn.classList.toggle("active-toggle", gridOn); draw(); });
+  measureBtn.addEventListener("click", function () {
+    measureOn = !measureOn; route = []; vp.classList.toggle("measuring", measureOn);
+    measureBtn.textContent = "Measure: " + (measureOn ? "On" : "Off"); measureBtn.classList.toggle("active-toggle", measureOn); renderMeasure();
+  });
+  searchIn.addEventListener("input", doSearch);
+  window.addEventListener("resize", resize);
+
+  // ---- start -------------------------------------------------------------
+  resize(); fit();
+  if (/USERNAME/.test(MAP_BASE)) {
+    statusEl.style.display = "block";
+    statusEl.innerHTML = "<strong style='color:#e5b869'>The map needs its home.</strong><br>Set <code>MAP_BASE</code> near the top of the script to the GitHub Pages address that holds the <code>tiles</code> folder and <code>aurevain-map-data.json</code>.";
+    return;
+  }
+  fetch(MAP_BASE + "aurevain-map-data.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+    DATA = d; TERR = d.territories; TERR.forEach(function (t) { byId[t.id] = t; });
+    buildPaths(); buildIndex(); buildLegend(); draw();
+    var m = /T-\d{3}/.exec(location.hash || ""); if (m && byId[m[0]]) { flyTo(byId[m[0]].cx, byId[m[0]].cy, 0.35); showTerr(byId[m[0]]); }
+  }).catch(function (err) {
+    statusEl.style.display = "block";
+    statusEl.innerHTML = "<strong style='color:#e5b869'>The map's records did not load.</strong><br>Check that <code>aurevain-map-data.json</code> is in the GitHub Pages folder (" + esc(MAP_BASE) + "). The terrain still works.";
+    setTimeout(function () { statusEl.style.display = "none"; }, 6000);
+  });
+})();
+</script>
+
+</body></html>
