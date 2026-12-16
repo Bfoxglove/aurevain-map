@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aurevane Overworld Map</title></head><body>
-<!-- Aurevane Map Viewer v0.00.08 (16 Dec 2026)
+<!-- Aurevane Map Viewer v0.00.09 (16 Dec 2026)
      Paste this whole file into the HTML panel of perchance.org/aurevane-overworld-map.
      The map images and the overlay data live in one flat folder on GitHub Pages: set MAP_BASE below to its address. -->
 <style>
@@ -259,7 +259,8 @@
         if (t.id === "T-001" || t.id === "T-002") return;
         var x = screenX(t.cx, off), y = screenY(t.cy);
         if (x < -80 || x > vw + 80 || y < -20 || y > vh + 20) return;
-        text(t.id, x, y, 11, "#3a2a18", false, false);
+        text(t.realmEn || t.id, x, y, 11, "#3a2a18", false, false);
+        if (s >= 0.9) text(t.id, x, y + 12, 9, "#5a4a38", false, false);
       });
       if (s >= 0.18) DATA.objects.forEach(function (o) {
         var x = screenX(o.x, off), y = screenY(o.y);
@@ -366,11 +367,13 @@
   // ---- sidebar -----------------------------------------------------------
   function showTerr(t) {
     selected = t; draw();
-    var title = plain(t.name);
+    var title = t.realm ? (t.realmEn && t.realmEn !== t.realm ? t.realmEn : t.realm) : plain(t.name);
     pinSub.textContent = t.id + (t.cont && t.cont !== "none" ? " \u00b7 " + t.cont : "");
     pinTitle.textContent = title;
     var acrossM = t.area ? Math.sqrt(t.area) / KM_PER_LOPE / LOPES_PER_MARCH : 0;
-    var h = "<table>";
+    var h = "";
+    if (t.realm) h += "<div style='margin-bottom:6px'><b>" + esc(t.realm) + "</b>" + (t.realmWhy ? " <i style='color:#9aa8a0'>(" + esc(t.realmWhy) + ")</i>" : "") + "<br><span style='color:#9aa8a0;font-size:12px'>" + esc(plain(t.name)) + "</span></div>";
+    h += "<table>";
     if (t.faction) h += "<tr><td class='k'>Held by</td><td>" + esc(t.faction) + "</td></tr>";
     if (t.people) h += "<tr><td class='k'>Main people</td><td>" + esc(t.people) + "</td></tr>";
     h += "<tr><td class='k'>Kind</td><td>" + esc(t.type === "other" ? "wilds" : t.type === "kingdom" ? "queendom" : t.type) + "</td></tr>";
@@ -424,8 +427,8 @@
   function buildIndex() {
     TERR.forEach(function (t) {
       if (t.id === "T-001" || t.id === "T-002") return;
-      INDEX.push({ kind: "t", t: t, label: plain(t.name), sub: t.id + " \u00b7 " + (t.faction || "") , hay: [t.id, t.name, t.faction, t.people, t.cont].join(" ").toLowerCase() });
-      (t.places || []).forEach(function (p) { INDEX.push({ kind: "t", t: t, label: p[0], sub: "Town in " + plain(t.name) + " (" + t.id + ")", hay: (p[0] + " " + (p[1] || "")).toLowerCase() }); });
+      INDEX.push({ kind: "t", t: t, label: t.realmEn || plain(t.name), sub: t.id + (t.realm ? " \u00b7 " + t.realm : "") + " \u00b7 " + (t.faction || ""), hay: [t.id, t.name, t.realm, t.realmEn, t.faction, t.people, t.cont].join(" ").toLowerCase() });
+      (t.places || []).forEach(function (p) { INDEX.push({ kind: "t", t: t, label: p[0], sub: "Town in " + (t.realmEn || plain(t.name)) + " (" + t.id + ")", hay: (p[0] + " " + (p[1] || "")).toLowerCase() }); });
     });
     DATA.labels.forEach(function (l) { INDEX.push({ kind: "p", x: l.x, y: l.y, label: plain(l.text), sub: "Map label", hay: l.text.toLowerCase() }); });
     DATA.objects.forEach(function (o) { INDEX.push({ kind: "o", o: o, label: plain(o.name), sub: o.layer === "settlements" ? "Settlement" : "Landmark", hay: o.name.toLowerCase() }); });
