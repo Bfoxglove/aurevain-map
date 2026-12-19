@@ -1,12 +1,16 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aurevane Overworld Map</title></head><body>
-<!-- Aurevane Map Viewer v0.00.11 (16 Dec 2026)
-     Paste this whole file into the HTML panel of perchance.org/aurevane-overworld-map.
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aurevain Map</title></head><body>
+<!-- Aurevain Map Viewer v0.00.12 (19 Dec 2026): renamed from the Aurevane Overworld Map; now perchance.org/twilight-map.
+     A top bar like the other Twilight tools (Map, How to use, Realm, fullscreen, slim-bar arrow) and a How to use page;
+     overlays that mix freely: the Dark Caverns (over the land or on their own), the biome bands, the meridians, and the true and
+     magnetic poles; a See the sky from here link in every record. No new images are needed.
+     Paste this whole file into the HTML panel of perchance.org/twilight-map.
      The map images and the overlay data live in one flat folder on GitHub Pages: set MAP_BASE below to its address. -->
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #0b0e0d; }
-  .aurevane-map-page { height: 100vh; width: 100%; margin: 0; padding: 12px; background-color: #0b0e0d; color: #e6ebe8; font-family: Georgia, serif; display: flex; flex-direction: column; gap: 10px; }
+  .tw-root { height: 100vh; display: flex; flex-direction: column; background: #0b0e0d; }
+  .aurevain-map-page { flex: 1 1 auto; min-height: 0; width: 100%; margin: 0; padding: 12px; background-color: #0b0e0d; color: #e6ebe8; font-family: Georgia, serif; display: flex; flex-direction: column; gap: 10px; }
   .map-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background-color: #121816; border: 1px solid #2b3d36; border-radius: 6px; padding: 8px 12px; }
   .map-title-group h1 { margin: 0; font-size: 20px; color: #e5b869; }
   .map-title-group p { margin: 2px 0 0 0; font-size: 12.5px; font-style: italic; color: #9aa8a0; }
@@ -48,21 +52,57 @@
   .legend span { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; border: 1px solid rgba(0,0,0,0.5); }
   select.map-btn { padding: 5px 6px; }
-  @media (max-width: 900px) { .aurevane-map-page { height: auto; } .map-layout { flex-direction: column; } .map-viewport { min-height: 60vh; } .map-sidebar { width: 100%; } }
+  /* Map Viewer 0.00.12: top bar, pages, overlays, help */
+  .tw-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 14px; background: #0f1513; border-bottom: 1px solid #2b3d36; font-family: Georgia, serif; }
+  .tw-bar h1 { margin: 0; font-size: 21px; font-weight: normal; color: #e5b869; white-space: nowrap; }
+  .tw-bar .tw-sub { font-size: 13px; font-style: italic; color: #9aa8a0; flex: 1 1 220px; }
+  .tw-bar .tw-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .tw-ibtn { background: #19221f; border: 1px solid #2b3d36; border-radius: 5px; color: #e5b869; padding: 5px 10px; font: 13.5px Georgia, serif; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+  .tw-ibtn:hover { border-color: #c58bf2; background: #24312d; }
+  .tw-ibtn.on { border-color: #e5b869; background: #24312d; }
+  .tw-ibtn.gold { background: #e5b869; color: #0d1110; border-color: #e5b869; }
+  .tw-bar.slim { padding: 4px 14px; } .tw-bar.slim .tw-sub { display: none; } .tw-bar.slim h1 { font-size: 16px; }
+  .map-view { display: none; flex: 1 1 auto; min-height: 0; flex-direction: column; gap: 10px; }
+  .map-view.on { display: flex; }
+  .map-ctl-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 8px; border-left: 1px solid #2b3d36; }
+  .map-ctl-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.7px; color: #c58bf2; }
+  #cav-strength { width: 80px; accent-color: #c58bf2; }
+  .mh { display: flex; min-height: 0; flex: 1 1 auto; overflow: hidden; background: #121816; border: 1px solid #2b3d36; border-radius: 6px; }
+  .mh-nav { flex: 0 0 230px; overflow-y: auto; padding: 12px 8px; border-right: 1px solid #2b3d36; }
+  .mh-nav-title { color: #e5b869; font-size: 16px; margin: 0 0 8px 8px; }
+  .mh-nav button { display: block; width: 100%; text-align: left; background: none; border: 0; border-left: 2px solid transparent; color: #c9d2cd; font: 13.5px Georgia, serif; padding: 5px 9px; cursor: pointer; }
+  .mh-nav button:hover, .mh-nav button.on { color: #e5b869; border-left-color: #e5b869; background: #151d1a; }
+  .mh-body { flex: 1 1 auto; overflow-y: auto; padding: 14px 26px 60px; }
+  .mh-body section { max-width: 860px; margin: 0 0 26px; }
+  .mh-body h2 { margin: 0 0 8px; color: #e5b869; font-weight: normal; font-size: 21px; }
+  .mh-body p, .mh-body li { font-size: 14.5px; line-height: 1.65; color: #dfe6e2; }
+  .mh-body p { margin: 0 0 10px; } .mh-body ul { margin: 0 0 10px; padding-left: 22px; }
+  .mh-body b { color: #f2d49a; font-weight: normal; }
+  .sky-link { display: inline-block; margin-top: 8px; color: #c58bf2; font-size: 13px; text-decoration: none; border-bottom: 1px dotted #c58bf2; cursor: pointer; }
+  @media (max-width: 900px) { .tw-root { height: auto; } .mh { flex-direction: column; } .mh-nav { flex: 0 0 auto; border-right: 0; border-bottom: 1px solid #2b3d36; display: flex; flex-wrap: wrap; gap: 2px; } .mh-nav button { width: auto; } .tw-bar .tw-sub { display: none; } }
+  @media (max-width: 900px) { .aurevain-map-page { height: auto; } .map-layout { flex-direction: column; } .map-viewport { min-height: 60vh; } .map-sidebar { width: 100%; } }
 </style>
 
-<div class="aurevane-map-page">
+<div class="tw-root" id="tw-root">
+<div class="tw-bar" id="tw-bar">
+  <h1>Aurevain Map</h1>
+  <div class="tw-sub">The ring and its lands. Sunward is up; the ring wraps riseward and waneward.</div>
+  <div class="tw-btns">
+    <button type="button" class="tw-ibtn on" data-view="map" title="The map">&#10022; Map</button>
+    <button type="button" class="tw-ibtn" data-view="help" title="How to use the map">? How to use</button>
+    <a class="tw-ibtn" id="tw-return-realm" href="https://perchance.org/the-twilight-realm" title="Go back to the Twilight Realm">&#8617; Realm</a>
+    <button type="button" class="tw-ibtn" id="tw-full" title="Fullscreen">&#9974;</button>
+    <button type="button" class="tw-ibtn gold" id="tw-slim" title="Make the title bar slimmer">&#9652;</button>
+  </div>
+</div>
+<div class="aurevain-map-page">
+ <div class="map-view on" id="view-map">
   <div class="map-toolbar">
-    <div class="map-title-group">
-      <h1>Aurevane Overworld Map</h1>
-      <p>Drag to pan, scroll to zoom. The ring wraps setward and riseward. Click a land for its record.</p>
-    </div>
     <div class="map-controls">
       <button type="button" class="map-btn" id="zoom-out-btn" title="Zoom out">&#8722;</button>
       <span class="zoom-readout" id="zoom-readout">100%</span>
       <button type="button" class="map-btn" id="zoom-in-btn" title="Zoom in">+</button>
       <button type="button" class="map-btn primary" id="reset-view-btn">Reset</button>
-      <button type="button" class="map-btn" id="toggle-under-btn" title="Switch between the surface and the Dark Caverns">Surface</button>
       <select class="map-btn" id="borders-select" title="What the coloured lands show">
         <option value="faction">Borders: Factions</option>
         <option value="people">Borders: Peoples</option>
@@ -72,7 +112,18 @@
       <button type="button" class="map-btn active-toggle" id="toggle-labels-btn">Labels: On</button>
       <button type="button" class="map-btn" id="toggle-grid-btn">Grid: Off</button>
       <button type="button" class="map-btn" id="toggle-measure-btn">Measure: Off</button>
-      <a class="map-btn primary" id="tw-return-realm" href="https://perchance.org/the-twilight-realm" title="Go back to the Twilight Realm" style="text-decoration:none">&#8617; Realm</a>
+      <span class="map-ctl-group">
+        <span class="map-ctl-label">Overlays</span>
+        <select class="map-btn" id="cav-select" title="The Dark Caverns of the Underring">
+          <option value="off">Caverns: Off</option>
+          <option value="over">Caverns: Over the land</option>
+          <option value="only">Caverns: Caverns only</option>
+        </select>
+        <input type="range" id="cav-strength" min="0.15" max="1" step="0.05" value="0.7" title="How strongly the caverns show through" style="display:none">
+        <button type="button" class="map-btn" id="toggle-bands-btn" title="The biome bands, by how high the sun stands">Bands: Off</button>
+        <button type="button" class="map-btn" id="toggle-merid-btn" title="Latitude and longitude about the true poles">Meridians: Off</button>
+        <button type="button" class="map-btn" id="toggle-poles-btn" title="The true and magnetic poles">Poles: Off</button>
+      </span>
     </div>
   </div>
 
@@ -104,6 +155,108 @@
       </div>
     </aside>
   </div>
+ </div>
+ <div class="map-view" id="view-help">
+  <div class="mh">
+   <nav class="mh-nav">
+    <div class="mh-nav-title">How to use</div>
+    <button type="button" data-go="mh-start">Start here</button>
+    <button type="button" data-go="mh-shape">How the map is laid out</button>
+    <button type="button" data-go="mh-move">Moving around</button>
+    <button type="button" data-go="mh-lands">Lands, borders and labels</button>
+    <button type="button" data-go="mh-search">Searching and records</button>
+    <button type="button" data-go="mh-measure">Measuring a route</button>
+    <button type="button" data-go="mh-grid">The lope grid</button>
+    <button type="button" data-go="mh-caverns">Caverns overlay</button>
+    <button type="button" data-go="mh-bands">Biome bands overlay</button>
+    <button type="button" data-go="mh-meridians">Meridians overlay</button>
+    <button type="button" data-go="mh-poles">Poles overlay</button>
+    <button type="button" data-go="mh-sky">The sky from here</button>
+    <button type="button" data-go="mh-links">Links and the top bar</button>
+   </nav>
+   <div class="mh-body" id="mh-body">
+    <section id="mh-start">
+     <h2>Start here</h2>
+     <p>This is the map of Aurevain: every continent, sea and island, the 184 territories with their peoples and factions, the towns and landmarks, and the caverns beneath. Drag to move, roll the mouse wheel (or pinch) to zoom, and click any land to read its record in the panel on the right.</p>
+     <p>The buttons just above the map change what it shows. <b>Overlays</b> add the Dark Caverns, the biome bands, the meridians and the poles on top of the land, each on its own, so you can mix them.</p>
+    </section>
+    <section id="mh-shape">
+     <h2>How the map is laid out</h2>
+     <ul>
+      <li><b>Sunward is up.</b> As on every native map, the top of the map faces the fixed sun. The very top edge is the point right under the sun, in the heart of the Scorched Expanse; the bottom edge is the point under the Vigil, in the heart of the Frozen Dark.</li>
+      <li><b>The middle line is the Hem</b>, the sunset line, where the sun sits on the horizon. The habitable ring runs along it, so most of the world's life is in the middle band of the map.</li>
+      <li><b>Left and right are along the ring.</b> Moving right is riseward, moving left is waneward, and the map wraps: keep going and you come round to where you started, so there is no edge. Brunnsister and Waymeet sit across the join.</li>
+      <li>Because the map stretches a round world flat, the far top and bottom are stretched sideways a great deal; distances near the middle line are the truest.</li>
+     </ul>
+    </section>
+    <section id="mh-move">
+     <h2>Moving around</h2>
+     <ul>
+      <li><b>Drag</b> to move. <b>Scroll</b> or <b>pinch</b> to zoom, or use <b>+</b> and <b>&minus;</b>. <b>Reset</b> shows the whole world again.</li>
+      <li>The strip at the bottom left of the map tells you where the pointer is: how far riseward along the ring, how far sunward or nightward of the Hem, how high the sun stands there, and, with the meridians on, its latitude and longitude.</li>
+     </ul>
+    </section>
+    <section id="mh-lands">
+     <h2>Lands, borders and labels</h2>
+     <ul>
+      <li><b>Borders</b> colours the territories by <b>faction</b> or by their main <b>people</b>, shows plain <b>lines</b>, or turns them <b>off</b>.</li>
+      <li>The legend at the bottom of the panel lists the colours. Click one to pick out every land of that faction or people; click it again to see them all.</li>
+      <li><b>Labels</b> shows or hides names. More appear as you zoom in: continents first, then seas and realms, then towns (gold dots) and landmarks (violet dots).</li>
+     </ul>
+    </section>
+    <section id="mh-search">
+     <h2>Searching and records</h2>
+     <p>Type in the search box for a realm, a territory ID (such as T-078), a faction, a people, a town or a landmark, and click a result to fly there. Clicking a land opens its record: its name in its own tongue, who holds it, its main people and who else lives there, its size in square lopes and Marches across, its folk, and its towns. Clicking a dot opens that town or landmark.</p>
+    </section>
+    <section id="mh-measure">
+     <h2>Measuring a route</h2>
+     <p>Turn <b>Measure</b> on and click points on the map to lay out a route. The panel gives the distance in lopes and Marches and the travel time at a caravan's pace of about a March a Wake. Each leg takes the short way round the ring. Turn Measure off to clear it.</p>
+    </section>
+    <section id="mh-grid">
+     <h2>The lope grid</h2>
+     <p><b>Grid</b> draws a square grid in lopes, counted riseward from the map's left edge and sunward or nightward from the Hem. The spacing changes as you zoom: a thousand lopes when zoomed out, down to twenty-five close in.</p>
+    </section>
+    <section id="mh-caverns">
+     <h2>Caverns overlay</h2>
+     <p>The Underring of caverns, tunnels and lakes runs under the whole ring. <b>Caverns</b> has three settings:</p>
+     <ul>
+      <li><b>Off</b>: the surface alone.</li>
+      <li><b>Over the land</b>: the cavern network glows through the surface, so you can see what lies under a realm. The slider beside it sets how strongly.</li>
+      <li><b>Caverns only</b>: the Underring on its own, with the borders drawn faintly above it.</li>
+     </ul>
+    </section>
+    <section id="mh-bands">
+     <h2>Biome bands overlay</h2>
+     <p>The biomes lie in bands parallel to the Hem, set by how high the sun stands. <b>Bands</b> tints each band and names it on the map's left side, from the Scorched Expanse at the top, through the deserts, scrub, savannas, dry woods, the great redwood canopy, the grottoes, the boreal forests and the tundra, to the pack ice and the ice sheet of the Frozen Dark at the bottom. Hills, seas and coasts bend the real edges, and the edges breathe a few dozen miles each Drift-Year, so treat the bands as a guide.</p>
+    </section>
+    <section id="mh-meridians">
+     <h2>Meridians overlay</h2>
+     <p>Aurevain still turns once on each trip round the sun, about an axis that runs through the two ends of the ring. That gives it true poles, and with them a latitude and longitude for navigators.</p>
+     <ul>
+      <li><b>Latitude</b> is how far toward a pole you are: 0&deg; on the line halfway between them, 90&deg;N at the Nail end of the ring and 90&deg;S at the Linchpin end. It equals how high the Nail (or the Linchpin) stands in your sky.</li>
+      <li><b>Longitude</b> is measured from the Hem itself, which runs from pole to pole. The Near Arc's half of the Hem is the prime meridian (0&deg;) and the Far Arc's half is the opposite one (180&deg;). Longitude says how far <b>sunward</b> or <b>nightward</b> of the nearer of the two you are.</li>
+      <li>Because the poles sit on the map's middle line, the meridians look like long arcs that leave one pole, swing sunward or nightward, and meet again at the other. The circles of latitude are rings round each pole.</li>
+     </ul>
+    </section>
+    <section id="mh-poles">
+     <h2>Poles overlay</h2>
+     <p><b>Poles</b> marks the two true poles, the Nail end (north) and the Linchpin end (south), both on the Hem, and the two magnetic poles a little way from them along the ring, which is where a compass points. The difference between true north and compass north matters to anyone navigating near the ends of the ring.</p>
+    </section>
+    <section id="mh-sky">
+     <h2>The sky from here</h2>
+     <p>Every land and landmark record has a <b>See the sky from here</b> link. It opens the Twilight Sky star map standing at that very spot, on the live clock, so you can see where the sun, the Vigil and the signs stand from there.</p>
+    </section>
+    <section id="mh-links">
+     <h2>Links and the top bar</h2>
+     <ul>
+      <li>A link to the map ending in a territory ID, such as <i>perchance.org/twilight-map#T-078</i>, opens straight on that land.</li>
+      <li><b>Map</b> and <b>How to use</b> switch between the map and this page. <b>Realm</b> goes back to the Twilight Realm page, the square button goes fullscreen, and the gold arrow slims the title bar.</li>
+     </ul>
+    </section>
+   </div>
+  </div>
+ </div>
+</div>
 </div>
 
 <script>
@@ -121,7 +274,7 @@
 (function () {
   // ---- settings ----------------------------------------------------------
   // Address of the GitHub Pages folder that holds tiles/ and aurevain-map-data.json (end it with a slash).
-  var MAP_BASE = "./";
+  var MAP_BASE = "https://bfoxglove.github.io/aurevain-map/";
   try { var qb = new URLSearchParams(location.search).get("mapbase"); if (qb) MAP_BASE = qb; } catch (e) {}
 
   var W = 8192, H = 4096, MAXL = 5;
@@ -130,6 +283,58 @@
   var LOPES_PER_MARCH = 7.5;             // seven or eight lopes make a March
   var WAKES_PER_TURN = 11;               // about 44 Wakes is roughly four Turns
   var MIN_S = 0.05, MAX_S = 8;
+
+  // ---- the world's frame (Map Viewer 0.00.12) --------------------------------
+  // x runs along the ring (riseward to the right, wrapping); y runs from the point under the sun (top) to the point
+  // under the Vigil (bottom), so the middle line is the Hem. Sun height at a point = 90 - 180 * y / H.
+  // The true poles sit on the Hem, half a world apart: the Nail end (north) and the Linchpin end (south). Their places,
+  // the magnetic poles and the band edges are Suggestions on the Codex (19 December 2026) and can be changed here.
+  var NAIL_X = 0.75 * W;                       // the Nail end of the ring: true north
+  var MAG_N_DEG = 7, MAG_S_DEG = -9;           // magnetic north 7 degrees riseward of the Nail end; magnetic south 9 degrees waneward of the Linchpin end
+  var BANDS = [                                // [name, sun height at the top edge, at the bottom edge, colour]
+    ["Scorched Expanse (hyperarid desert)", 90, 45, "255,214,120"],
+    ["Desert and badlands", 45, 35, "235,150,80"],
+    ["Scrublands and hot steppes", 35, 27, "214,176,90"],
+    ["Savannas and grasslands", 27, 19, "200,200,90"],
+    ["Dry oak and temperate woods (Sakura, Willow)", 19, 11, "130,190,90"],
+    ["Canopy Heartlands (great redwoods)", 11, 5, "70,150,90"],
+    ["Mist-Choked Grottoes", 5, 0, "90,170,170"],
+    ["Boreal forests", 0, -6, "60,120,110"],
+    ["Tundra", -6, -13, "150,170,180"],
+    ["Pack ice and frozen coast", -13, -22, "160,200,230"],
+    ["Glacier and ice sheet (the Frozen Dark)", -22, -90, "200,215,240"]
+  ];
+  var D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  function lamOf(x) { return x / W * 360; }
+  function sunOf(y) { return 90 - y / H * 180; }
+  function yOfSun(p) { return (90 - p) / 180 * H; }
+  var LAM_N = lamOf(NAIL_X);
+  function vec(lam, phi) { var l = lam * D2R, p = phi * D2R; return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)]; }
+  var NV = vec(LAM_N, 0), E1 = vec(LAM_N - 90, 0), SV = [0, 0, 1];   // E1: the middle of the Near Arc, on the prime meridian
+  function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function ringDeg(x) { return ((LAM_N - lamOf(x)) % 360 + 360) % 360; }   // degrees along the ring from the Nail end, as the star map counts them
+  function geo(x, y) { // latitude (+ toward the Nail end) and longitude (+ sunward) about the true poles
+    var P = vec(lamOf(x), sunOf(y));
+    return { lat: Math.asin(Math.max(-1, Math.min(1, dot3(P, NV)))) * R2D, lon: Math.atan2(dot3(P, SV), dot3(P, E1)) * R2D };
+  }
+  function mapXY(lat, lon) { // a point given by latitude and longitude, on the map
+    var cl = Math.cos(lat * D2R), a = cl * Math.cos(lon * D2R), b = cl * Math.sin(lon * D2R), c = Math.sin(lat * D2R);
+    var P = [a * E1[0] + c * NV[0], a * E1[1] + c * NV[1], b];
+    var lam = Math.atan2(P[1], P[0]) * R2D, phi = Math.asin(Math.max(-1, Math.min(1, P[2]))) * R2D;
+    return { x: ((lam / 360 * W) % W + W) % W, y: yOfSun(phi) };
+  }
+  function geoWords(g) {
+    var lat = Math.round(Math.abs(g.lat)) + "\u00b0" + (g.lat >= 0 ? "N" : "S");
+    var near = Math.abs(g.lon) <= 90, d = near ? Math.abs(g.lon) : 180 - Math.abs(g.lon);
+    var lon = Math.round(d) < 1 ? "on the " + (near ? "Near" : "Far") + " Arc meridian" : Math.round(d) + "\u00b0 " + (g.lon > 0 ? "sunward" : "nightward") + " of the " + (near ? "Near" : "Far") + " Arc meridian";
+    return lat + ", " + lon;
+  }
+  function sunWords(y) { var p = sunOf(y); return Math.abs(p) < 0.5 ? "sun on the horizon" : "sun " + Math.round(Math.abs(p)) + "\u00b0 " + (p > 0 ? "up" : "below"); }
+  var SKY_URL = "https://perchance.org/twilight-star-map";
+  function skyLink(w) {
+    var r = ringDeg(w.x), p = Math.max(-85, Math.min(85, sunOf(w.y)));
+    return SKY_URL + "?live=1&r=" + r.toFixed(1) + "&s=" + p.toFixed(1) + "&az=180&alt=18&fov=110";
+  }
 
   var PEOPLE_COLORS = { Kalathi: "#d9a441", Susari: "#b8432f", Faenari: "#a5589e", Vixari: "#d9782d", Mrialan: "#3f8fb0", Strays: "#9c9c9c", Faunari: "#7aa35b",
     Brunn: "#8a5a3c", Kennic: "#5b6fa8", Korraki: "#2f6f6a", Waenoya: "#4f8f3a", Pelari: "#2b9a9a", Kuuskiirn: "#c7d3dc", Tsherrik: "#c96a7d", Mycelari: "#8f6fbf", Sylphari: "#9fd3e6", Rrautri: "#6e4b8b", Uplifted: "#b5a36a" };
@@ -142,7 +347,9 @@
   var measureText = document.getElementById("measure-sidebar-text");
   var pinTitle = document.getElementById("pin-title"), pinSub = document.getElementById("pin-sub"), pinDesc = document.getElementById("pin-desc");
   var bordersSel = document.getElementById("borders-select");
-  var underBtn = document.getElementById("toggle-under-btn"), labelsBtn = document.getElementById("toggle-labels-btn");
+  var labelsBtn = document.getElementById("toggle-labels-btn");
+  var cavSel = document.getElementById("cav-select"), cavStrength = document.getElementById("cav-strength");
+  var bandsBtn = document.getElementById("toggle-bands-btn"), meridBtn = document.getElementById("toggle-merid-btn"), polesBtn = document.getElementById("toggle-poles-btn");
   var gridBtn = document.getElementById("toggle-grid-btn"), measureBtn = document.getElementById("toggle-measure-btn");
   var searchIn = document.getElementById("map-search"), searchOut = document.getElementById("search-results");
   var legendEl = document.getElementById("legend"), legendTitle = document.getElementById("legend-title");
@@ -151,6 +358,7 @@
   var cx = W / 2, cy = H / 2, s = 0.2;      // view centre in map pixels, screen pixels per map pixel
   var dpr = 1, vw = 0, vh = 0;
   var layer = "surface", borders = "faction", labelsOn = true, gridOn = false, measureOn = false;
+  var cavMode = "off", cavAlpha = 0.7, bandsOn = false, meridOn = false, polesOn = false;
   var route = [], selected = null, hover = null, highlightKey = null;
   var DATA = null, TERR = [], byId = {};
   var cache = {};
@@ -171,14 +379,15 @@
     img.src = MAP_BASE + k + ".webp";
     return null;
   }
-  function drawTiles(L) {
+  function drawTiles(L, lay) {
+    lay = lay || layer;
     var span = 256 * Math.pow(2, MAXL - L), cols = W / span, rows = Math.ceil(H / span);
     var x0 = cx - vw / 2 / s, x1 = cx + vw / 2 / s, y0 = Math.max(0, cy - vh / 2 / s), y1 = Math.min(H, cy + vh / 2 / s);
     var any = true;
     for (var tx = Math.floor(x0 / span); tx <= Math.floor(x1 / span); tx++) {
       for (var ty = Math.floor(y0 / span); ty <= Math.min(rows - 1, Math.floor(y1 / span)); ty++) {
         if (ty < 0) continue;
-        var gx = ((tx % cols) + cols) % cols, img = chunk(layer, L, gx >> 3, ty >> 3);
+        var gx = ((tx % cols) + cols) % cols, img = chunk(lay, L, gx >> 3, ty >> 3);
         if (!img) { any = false; continue; }
         var sx = (tx * span - cx) * s + vw / 2, sy = (ty * span - cy) * s + vh / 2, sz = span * s;
         ctx.drawImage(img, (gx & 7) * 256, (ty & 7) * 256, 256, 256, Math.floor(sx), Math.floor(sy), Math.ceil(sz + 1), Math.ceil(sz + 1));
@@ -295,6 +504,87 @@
     }
     ctx.restore();
   }
+  function drawBands() {
+    if (!bandsOn) return;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    BANDS.forEach(function (b, i) {
+      var y0 = screenY(yOfSun(b[1])), y1 = screenY(yOfSun(b[2]));
+      if (y1 < 0 || y0 > vh) return;
+      ctx.fillStyle = "rgba(" + b[3] + "," + (i % 2 ? 0.16 : 0.24) + ")"; ctx.fillRect(0, y0, vw, y1 - y0);
+      ctx.strokeStyle = "rgba(" + b[3] + ",0.85)"; ctx.lineWidth = 1.2; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(0, y1); ctx.lineTo(vw, y1); ctx.stroke(); ctx.setLineDash([]);
+      var h = y1 - y0, fs = Math.max(10, Math.min(15, h * 0.45));
+      if (h > fs * 1.5) {
+        var my = Math.max(y0 + fs, Math.min(y1 - fs * 0.6, (Math.max(0, y0) + Math.min(vh, y1)) / 2));
+        ctx.font = "italic " + Math.round(fs) + "px Georgia, serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(10,14,12,0.85)"; ctx.strokeText(b[0], 10, my);
+        ctx.fillStyle = "rgb(" + b[3] + ")"; ctx.fillText(b[0], 10, my);
+      }
+    });
+    ctx.restore();
+  }
+  function polyline(pts) { // draws a run of map points, breaking where the line crosses the join
+    copies().forEach(function (off) {
+      ctx.beginPath(); var prev = null;
+      pts.forEach(function (p) {
+        var sx = screenX(p.x, off), sy = screenY(p.y);
+        if (prev && Math.abs(p.x - prev.x) > W / 2) prev = null;
+        if (prev) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy);
+        prev = p;
+      });
+      ctx.stroke();
+    });
+  }
+  function drawMeridians() {
+    if (!meridOn) return;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var step = s < 0.12 ? 30 : 15;
+    for (var lon = -180 + step; lon <= 180; lon += step) {
+      var pts = []; for (var lat = -89.5; lat <= 89.5; lat += 1) pts.push(mapXY(lat, lon));
+      var prime = lon === 0 || lon === 180;
+      ctx.strokeStyle = prime ? "rgba(229,184,105,0.95)" : "rgba(214,180,255,0.55)"; ctx.lineWidth = prime ? 2 : 1;
+      polyline(pts);
+    }
+    for (var la = -90 + step; la < 90; la += step) {
+      var ring = []; for (var lo = -180; lo <= 180; lo += 2) ring.push(mapXY(la, lo));
+      ctx.strokeStyle = la === 0 ? "rgba(229,184,105,0.7)" : "rgba(160,210,255,0.45)"; ctx.lineWidth = la === 0 ? 1.6 : 1; ctx.setLineDash(la === 0 ? [] : [5, 5]);
+      polyline(ring); ctx.setLineDash([]);
+    }
+    ctx.font = "11px Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    copies().forEach(function (off) {
+      for (var l2 = -90 + step; l2 < 90; l2 += step) { // latitude labels along the prime meridian, longitude labels along the equator
+        var p = mapXY(l2, 0); text(Math.abs(l2) + "\u00b0" + (l2 > 0 ? "N" : l2 < 0 ? "S" : ""), screenX(p.x, off), screenY(p.y) - 8, 11, "#4a3a70", true, false);
+      }
+      for (var o2 = -90; o2 <= 90; o2 += step) {
+        var q = mapXY(0, o2); text(o2 === 0 ? "prime meridian" : Math.abs(o2) + "\u00b0 " + (o2 > 0 ? "sunward" : "nightward"), screenX(q.x, off) + 4, screenY(q.y) - 8, 11, "#4a3a70", true, false);
+      }
+    });
+    ctx.restore();
+  }
+  function poleMarks() {
+    var mn = ((NAIL_X + MAG_N_DEG / 360 * W) % W + W) % W, ms = ((NAIL_X + W / 2 + MAG_S_DEG / 360 * W) % W + W) % W;
+    return [
+      { x: NAIL_X, y: H / 2, name: "True north: the Nail end", col: "#e5b869", kind: "true" },
+      { x: (NAIL_X + W / 2) % W, y: H / 2, name: "True south: the Linchpin end", col: "#e5b869", kind: "true" },
+      { x: mn, y: H / 2, name: "Magnetic north", col: "#ff8a7a", kind: "mag" },
+      { x: ms, y: H / 2, name: "Magnetic south", col: "#ff8a7a", kind: "mag" }
+    ];
+  }
+  function drawPoles() {
+    if (!polesOn) return;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    copies().forEach(function (off) {
+      poleMarks().forEach(function (m) {
+        var x = screenX(m.x, off), y = screenY(m.y);
+        if (x < -100 || x > vw + 100) return;
+        ctx.lineWidth = 2; ctx.strokeStyle = m.col; ctx.fillStyle = "rgba(10,14,12,0.85)";
+        if (m.kind === "true") { ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 13, y); ctx.lineTo(x + 13, y); ctx.moveTo(x, y - 13); ctx.lineTo(x, y + 13); ctx.stroke(); }
+        else { ctx.beginPath(); ctx.moveTo(x, y - 10); ctx.lineTo(x + 8, y); ctx.lineTo(x, y + 10); ctx.lineTo(x - 8, y); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        text(m.name, x, y + (m.kind === "true" ? -22 : 22), 12, m.kind === "true" ? "#5a3a10" : "#7a2a20", false, false);
+      });
+    });
+    ctx.restore();
+  }
   function drawRoute() {
     if (!route.length) return;
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -325,12 +615,19 @@
   function render() {
     raf = 0;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    layer = cavMode === "only" ? "under" : "surface";
     ctx.fillStyle = layer === "surface" ? "#18304a" : "#0c0a10"; ctx.fillRect(0, 0, vw, vh);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     var L = Math.max(0, Math.min(MAXL, Math.ceil(Math.log2(s * dpr) + MAXL)));
-    drawTiles(Math.max(0, L - 3));
-    if (L - 3 !== L) drawTiles(L);
-    drawTerritories(); drawGrid(); drawLabels(); drawRoute();
+    drawTiles(Math.max(0, L - 3), layer);
+    if (L - 3 !== L) drawTiles(L, layer);
+    if (cavMode === "over") { // the cavern map's dark ground drops away under "screen", leaving the tunnels and lakes glowing
+      ctx.save(); ctx.fillStyle = "rgba(8,6,14," + (cavAlpha * 0.62).toFixed(3) + ")"; ctx.fillRect(0, 0, vw, vh); // dim the land so the tunnels read
+      ctx.globalCompositeOperation = "screen"; ctx.globalAlpha = Math.min(1, 0.35 + cavAlpha);
+      drawTiles(Math.max(0, L - 3), "under"); if (L - 3 !== L) drawTiles(L, "under");
+      ctx.restore();
+    }
+    drawBands(); drawTerritories(); drawGrid(); drawMeridians(); drawLabels(); drawPoles(); drawRoute();
     zoomReadout.textContent = Math.round(s * 100) + "%";
   }
   function resize() {
@@ -392,13 +689,14 @@
       h += "<div style='margin-top:8px;color:#9aa8a0;font-size:12px'>Towns</div>";
       t.places.forEach(function (p) { h += "<div class='place-row'><b>" + esc(p[0]) + "</b>" + (p[1] ? " (" + esc(p[1]) + ")" : "") + (p[2] ? " <i>" + esc(p[2]) + "</i>" : "") + "</div>"; });
     }
+    h += "<a class='sky-link' href='" + skyLink({ x: t.cx, y: t.cy }) + "' target='_blank' rel='opener'>&#10022; See the sky from here</a>";
     pinDesc.innerHTML = h;
   }
   function showObj(o) {
     selected = null; draw();
     pinSub.textContent = o.layer === "settlements" ? "Settlement" : "Landmark";
     pinTitle.textContent = plain(o.name);
-    pinDesc.innerHTML = (o.desc ? esc(o.desc) + "<br>" : "") + "<span style='color:#9aa8a0'>" + placeText(o) + "</span>";
+    pinDesc.innerHTML = (o.desc ? esc(o.desc) + "<br>" : "") + "<span style='color:#9aa8a0'>" + placeText(o) + "<br>" + sunWords(o.y) + ", " + geoWords(geo(o.x, o.y)) + "</span><br><a class='sky-link' href='" + skyLink(o) + "' target='_blank' rel='opener'>&#10022; See the sky from here</a>";
   }
 
   // ---- measuring ---------------------------------------------------------
@@ -488,7 +786,7 @@
       cx = drag.cx - dx / s; cy = drag.cy - dy / s; clampY(); draw();
     }
     var w = toWorld(e);
-    coordsHud.innerHTML = "<strong>Position:</strong> " + placeText(w);
+    coordsHud.innerHTML = "<strong>Position:</strong> " + placeText(w) + " \u00b7 " + sunWords(w.y) + (meridOn || polesOn ? " \u00b7 " + geoWords(geo(w.x, w.y)) : "");
     if (!drag && TERR.length && e.pointerType === "mouse") { var t = pickTerr(w); if (t !== hover) { hover = (t && t.id !== "T-001" && t.id !== "T-002") ? t : null; draw(); } }
   });
   function endPointer(e) {
@@ -510,10 +808,34 @@
   document.getElementById("zoom-in-btn").addEventListener("click", function () { zoomAt(s * 1.4, vw / 2, vh / 2); });
   document.getElementById("zoom-out-btn").addEventListener("click", function () { zoomAt(s / 1.4, vw / 2, vh / 2); });
   document.getElementById("reset-view-btn").addEventListener("click", fit);
-  underBtn.addEventListener("click", function () {
-    layer = layer === "surface" ? "under" : "surface";
-    underBtn.textContent = layer === "surface" ? "Surface" : "Dark Caverns"; underBtn.classList.toggle("active-toggle", layer === "under"); draw();
+  cavSel.addEventListener("change", function () { cavMode = cavSel.value; cavStrength.style.display = cavMode === "over" ? "" : "none"; cavSel.classList.toggle("active-toggle", cavMode !== "off"); draw(); });
+  cavStrength.addEventListener("input", function () { cavAlpha = parseFloat(cavStrength.value) || 0.7; draw(); });
+  function toggler(btn, label, get, set) { btn.addEventListener("click", function () { set(!get()); btn.textContent = label + ": " + (get() ? "On" : "Off"); btn.classList.toggle("active-toggle", get()); draw(); }); }
+  toggler(bandsBtn, "Bands", function () { return bandsOn; }, function (v) { bandsOn = v; });
+  toggler(meridBtn, "Meridians", function () { return meridOn; }, function (v) { meridOn = v; });
+  toggler(polesBtn, "Poles", function () { return polesOn; }, function (v) { polesOn = v; });
+  // the top bar and the help page
+  function showView(v) {
+    Array.prototype.forEach.call(document.querySelectorAll(".map-view"), function (el) { el.classList.toggle("on", el.id === "view-" + v); });
+    Array.prototype.forEach.call(document.querySelectorAll(".tw-bar [data-view]"), function (b) { b.classList.toggle("on", b.getAttribute("data-view") === v); });
+    if (v === "map") setTimeout(resize, 0);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".tw-bar [data-view]"), function (b) { b.addEventListener("click", function () { showView(b.getAttribute("data-view")); }); });
+  document.getElementById("tw-full").addEventListener("click", function () { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); } catch (e) {} });
+  var bar = document.getElementById("tw-bar"), slimBtn = document.getElementById("tw-slim");
+  function setSlim(v) { bar.classList.toggle("slim", v); slimBtn.innerHTML = v ? "&#9662;" : "&#9652;"; setTimeout(resize, 0); }
+  try { setSlim(localStorage.getItem("twilightMapSlim") === "1"); } catch (e) {}
+  slimBtn.addEventListener("click", function () { var v = !bar.classList.contains("slim"); setSlim(v); try { localStorage.setItem("twilightMapSlim", v ? "1" : "0"); } catch (e) {} });
+  var mhBody = document.getElementById("mh-body");
+  Array.prototype.forEach.call(document.querySelectorAll("#view-help [data-go]"), function (b) {
+    b.addEventListener("click", function () { var sec = document.getElementById(b.getAttribute("data-go")); if (sec) mhBody.scrollTo({ top: sec.offsetTop - mhBody.offsetTop - 8, behavior: "smooth" }); });
   });
+  mhBody.addEventListener("scroll", function () {
+    var cur = null; Array.prototype.forEach.call(mhBody.querySelectorAll("section"), function (sec) { if (sec.offsetTop - mhBody.offsetTop <= mhBody.scrollTop + 40) cur = sec.id; });
+    Array.prototype.forEach.call(document.querySelectorAll("#view-help [data-go]"), function (b) { b.classList.toggle("on", b.getAttribute("data-go") === cur); });
+  });
+  if (/help/.test(location.hash || "")) showView("help");
+  window.twilightMap = { geo: geo, mapXY: mapXY, ringDeg: ringDeg, skyLink: skyLink, bands: BANDS };
   bordersSel.addEventListener("change", function () { borders = bordersSel.value; buildLegend(); draw(); });
   labelsBtn.addEventListener("click", function () { labelsOn = !labelsOn; labelsBtn.textContent = "Labels: " + (labelsOn ? "On" : "Off"); labelsBtn.classList.toggle("active-toggle", labelsOn); draw(); });
   gridBtn.addEventListener("click", function () { gridOn = !gridOn; gridBtn.textContent = "Grid: " + (gridOn ? "On" : "Off"); gridBtn.classList.toggle("active-toggle", gridOn); draw(); });
